@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圖書館管理系統</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #2d3748; }
+  header {
+    background: #2b6cb0;
+    color: #fff;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.4rem; font-weight: 600; }
+  nav {
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    gap: 0;
+  }
+  nav button {
+    padding: 12px 28px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #718096;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  nav button.active, nav button:hover {
+    color: #2b6cb0;
+    border-bottom-color: #2b6cb0;
+    background: #ebf8ff;
+  }
+  .container { max-width: 960px; margin: 28px auto; padding: 0 20px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.1rem; margin-bottom: 16px; color: #2d3748; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+  label { font-size: 0.82rem; color: #718096; font-weight: 500; }
+  input {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+  input:focus { border-color: #4299e1; box-shadow: 0 0 0 3px rgba(66,153,225,0.15); }
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: #2b6cb0; color: #fff; }
+  .btn-primary:hover { background: #2c5282; }
+  .btn-success { background: #38a169; color: #fff; }
+  .btn-success:hover { background: #2f855a; }
+  .btn-danger { background: #e53e3e; color: #fff; }
+  .btn-danger:hover { background: #c53030; }
+  .btn-sm { padding: 5px 12px; font-size: 0.82rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th {
+    background: #f7fafc;
+    color: #4a5568;
+    font-weight: 600;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 0.82rem;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid #edf2f7; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f7fafc; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .badge-green { background: #c6f6d5; color: #276749; }
+  .badge-red { background: #fed7d7; color: #9b2c2c; }
+  .badge-gray { background: #e2e8f0; color: #4a5568; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: opacity 0.3s;
+    z-index: 999;
+  }
+  .toast.ok { background: #38a169; }
+  .toast.err { background: #e53e3e; }
+  .filter-row { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .filter-row label { font-size: 0.9rem; color: #4a5568; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .empty { text-align: center; color: #a0aec0; padding: 32px; font-size: 0.95rem; }
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    padding: 28px;
+    width: 360px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  }
+  .modal h3 { margin-bottom: 16px; font-size: 1rem; }
+  .modal .form-group { margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.6rem">📚</span>
+  <h1>圖書館管理系統</h1>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('books')">書籍管理</button>
+  <button onclick="showPage('borrows')">借閱記錄</button>
+</nav>
+
+<!-- Books Page -->
+<div class="container">
+<div id="page-books" class="page active">
+  <div class="card">
+    <h2>添加書籍</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>書名 *</label>
+        <input id="b-title" placeholder="輸入書名" />
+      </div>
+      <div class="form-group">
+        <label>作者 *</label>
+        <input id="b-author" placeholder="輸入作者" />
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label>ISBN（可選）</label>
+        <input id="b-isbn" placeholder="ISBN" />
+      </div>
+      <div class="form-group" style="max-width:90px">
+        <label>數量</label>
+        <input id="b-copies" type="number" value="1" min="1" />
+      </div>
+      <button class="btn btn-primary" onclick="addBook()">+ 添加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>書籍列表</h2>
+    <table id="books-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>書名</th>
+          <th>作者</th>
+          <th>ISBN</th>
+          <th>庫存</th>
+          <th>可借</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="books-body">
+        <tr><td colspan="7" class="empty">載入中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Borrows Page -->
+<div id="page-borrows" class="page">
+  <div class="card">
+    <div class="filter-row">
+      <label>
+        <input type="checkbox" id="active-only" onchange="loadBorrows()" />
+        只顯示未歸還
+      </label>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>書名</th>
+          <th>借書人</th>
+          <th>借出時間</th>
+          <th>歸還時間</th>
+          <th>狀態</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="borrows-body">
+        <tr><td colspan="7" class="empty">載入中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- Borrow Modal -->
+<div class="modal-overlay" id="borrow-modal">
+  <div class="modal">
+    <h3>借書</h3>
+    <p id="borrow-book-title" style="color:#4a5568;margin-bottom:16px;font-size:0.9rem"></p>
+    <div class="form-group">
+      <label>借書人姓名 *</label>
+      <input id="borrower-name" placeholder="輸入姓名" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" onclick="closeModal()">取消</button>
+      <button class="btn btn-success btn-sm" onclick="confirmBorrow()">確認借書</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentBorrowBookId = null;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'books') loadBooks();
+  if (name === 'borrows') loadBorrows();
+}
+
+function toast(msg, ok = true) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (ok ? 'ok' : 'err');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+
+async function api(method, path, body) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || '請求失敗');
+  return data;
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  return new Date(str).toLocaleString('zh-TW', { hour12: false });
+}
+
+// ── Books ──────────────────────────────────────────────────────────────────
+
+async function loadBooks() {
+  const tbody = document.getElementById('books-body');
+  try {
+    const books = await api('GET', '/books');
+    if (!books.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">暫無書籍，請先添加</td></tr>';
+      return;
+    }
+    tbody.innerHTML = books.map(b => `
+      <tr>
+        <td>${b.id}</td>
+        <td><strong>${esc(b.title)}</strong></td>
+        <td>${esc(b.author)}</td>
+        <td>${esc(b.isbn || '—')}</td>
+        <td>${b.total_copies}</td>
+        <td>
+          <span class="badge ${b.available_copies > 0 ? 'badge-green' : 'badge-red'}">
+            ${b.available_copies}
+          </span>
+        </td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-success btn-sm"
+            ${b.available_copies < 1 ? 'disabled style="opacity:0.4"' : ''}
+            onclick="openBorrow(${b.id}, '${esc(b.title)}')">借書</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id})">刪除</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">載入失敗：${e.message}</td></tr>`;
+  }
+}
+
+async function addBook() {
+  const title = document.getElementById('b-title').value.trim();
+  const author = document.getElementById('b-author').value.trim();
+  const isbn = document.getElementById('b-isbn').value.trim();
+  const copies = parseInt(document.getElementById('b-copies').value) || 1;
+  if (!title || !author) { toast('書名和作者不能為空', false); return; }
+  try {
+    await api('POST', '/books', { title, author, isbn: isbn || null, total_copies: copies });
+    toast('書籍添加成功');
+    document.getElementById('b-title').value = '';
+    document.getElementById('b-author').value = '';
+    document.getElementById('b-isbn').value = '';
+    document.getElementById('b-copies').value = '1';
+    loadBooks();
+  } catch (e) { toast(e.message, false); }
+}
+
+async function deleteBook(id) {
+  if (!confirm('確定要刪除這本書嗎？')) return;
+  try {
+    await api('DELETE', '/books/' + id);
+    toast('刪除成功');
+    loadBooks();
+  } catch (e) { toast(e.message, false); }
+}
+
+// ── Borrow Modal ───────────────────────────────────────────────────────────
+
+function openBorrow(bookId, title) {
+  currentBorrowBookId = bookId;
+  document.getElementById('borrow-book-title').textContent = '書名：' + title;
+  document.getElementById('borrower-name').value = '';
+  document.getElementById('borrow-modal').classList.add('open');
+  setTimeout(() => document.getElementById('borrower-name').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('borrow-modal').classList.remove('open');
+  currentBorrowBookId = null;
+}
+
+async function confirmBorrow() {
+  const name = document.getElementById('borrower-name').value.trim();
+  if (!name) { toast('請輸入借書人姓名', false); return; }
+  try {
+    await api('POST', '/borrow', { book_id: currentBorrowBookId, borrower_name: name });
+    toast('借書成功！');
+    closeModal();
+    loadBooks();
+  } catch (e) { toast(e.message, false); }
+}
+
+// ── Borrows ────────────────────────────────────────────────────────────────
+
+async function loadBorrows() {
+  const activeOnly = document.getElementById('active-only').checked;
+  const tbody = document.getElementById('borrows-body');
+  try {
+    const records = await api('GET', '/borrows' + (activeOnly ? '?active_only=true' : ''));
+    if (!records.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">暫無借閱記錄</td></tr>';
+      return;
+    }
+    tbody.innerHTML = records.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>${esc(r.title)}</td>
+        <td>${esc(r.borrower_name)}</td>
+        <td>${fmtDate(r.borrow_date)}</td>
+        <td>${fmtDate(r.return_date)}</td>
+        <td>
+          <span class="badge ${r.return_date ? 'badge-gray' : 'badge-red'}">
+            ${r.return_date ? '已歸還' : '借出中'}
+          </span>
+        </td>
+        <td>
+          ${!r.return_date
+            ? `<button class="btn btn-primary btn-sm" onclick="returnBook(${r.id})">還書</button>`
+            : '—'}
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">載入失敗：${e.message}</td></tr>`;
+  }
+}
+
+async function returnBook(recordId) {
+  if (!confirm('確認還書？')) return;
+  try {
+    await api('POST', '/return/' + recordId);
+    toast('還書成功！');
+    loadBorrows();
+  } catch (e) { toast(e.message, false); }
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// close modal on overlay click
+document.getElementById('borrow-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Init
+loadBooks();
+</script>
+</body>
+</html>

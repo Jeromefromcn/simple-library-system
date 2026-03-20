@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: library_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: library123
+      POSTGRES_DB: librarydb
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - library_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d librarydb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./app
+    container_name: library_app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://library:library123@db:5432/librarydb
+    ports:
+      - "8080:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - library_net
+
+volumes:
+  db_data:
+
+networks:
+  library_net:
+    driver: bridge
